@@ -1,0 +1,200 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Pluton Desqueeze Lite</title>
+<style>
+:root{--bg:#07060c;--panel:#100e18;--panel2:#171427;--line:#2a2540;--ink:#f3f0ff;--soft:#b9b3d6;--faint:#7c7698;--mag:#ff2bd6;--cyan:#22e4ff;--vio:#a855ff;--grn:#2bff9a;--red:#ff6b6b}
+*{box-sizing:border-box}body{margin:0;min-height:100vh;color:var(--ink);font:14px/1.45 "Segoe UI",system-ui,sans-serif;background:
+radial-gradient(900px 400px at 10% -10%,#ff2bd622,transparent 60%),radial-gradient(800px 500px at 100% 0,#22e4ff1a,transparent 60%),linear-gradient(#ffffff06 1px,transparent 1px) 0 0/100% 32px,var(--bg)}
+.wrap{max-width:1180px;margin:0 auto;padding:36px 22px 50px}
+h1{margin:0;font:800 44px/1 "Segoe UI",system-ui,sans-serif;letter-spacing:.06em;background:linear-gradient(90deg,var(--mag),var(--vio),var(--cyan));-webkit-background-clip:text;background-clip:text;color:transparent}
+.sub{color:var(--cyan);letter-spacing:.3em;font-size:12px;font-weight:600;margin:8px 0 26px}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:18px;align-items:start}@media(max-width:900px){.two{grid-template-columns:1fr}}
+.card{position:relative;background:linear-gradient(180deg,#151225,var(--panel));border:1px solid var(--line);border-radius:14px;padding:18px 20px;margin-bottom:18px}
+.card::before{content:"";position:absolute;left:0;top:0;right:0;height:2px;background:var(--cyan);box-shadow:0 0 14px var(--cyan);border-radius:14px 14px 0 0}
+.label{font-weight:700;letter-spacing:.08em;text-transform:uppercase;font-size:12px;color:var(--soft);margin-bottom:10px}
+.grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin-top:14px}.g2{grid-template-columns:1fr 1fr}
+label.f{display:flex;flex-direction:column;gap:5px;font-size:12px;color:var(--faint)}
+select,input[type=number],input[type=text]{height:36px;border-radius:8px;border:1px solid var(--line);background:var(--panel2);color:var(--ink);padding:0 10px;font:inherit;width:100%}
+input[type=color]{width:40px;height:32px;padding:2px;border-radius:6px;border:1px solid var(--line);background:var(--panel2)}
+.row{display:flex;align-items:center;gap:10px;flex-wrap:wrap}.grow{flex:1}
+.btn{height:38px;padding:0 16px;border-radius:9px;border:0;font:600 14px inherit;font-family:inherit;color:#fff;cursor:pointer;background:linear-gradient(90deg,var(--mag),var(--vio));box-shadow:0 0 18px #ff2bd640}
+.btn:disabled{opacity:.4;cursor:default}.btn.ghost{background:var(--panel2);border:1px solid var(--line);box-shadow:none}
+.sw{width:24px;height:24px;border-radius:6px;border:1px solid var(--line);cursor:pointer;padding:0}
+.small{font-size:12.5px;color:var(--soft)}.faint{color:var(--faint)}.err{color:var(--red)}
+figure{margin:12px 0 0}canvas{max-width:100%;height:auto;display:block;border:1px solid var(--line)}figcaption{font-size:12px;color:var(--soft);margin-top:5px}
+.bar{height:4px;background:var(--panel2);border-radius:4px;overflow:hidden;margin-top:12px}.bar i{display:block;height:100%;width:0;background:var(--cyan);transition:width .2s}
+.log{margin-top:10px;max-height:320px;overflow:auto;font-size:12.5px}.log div{display:flex;gap:10px;padding:3px 0;border-bottom:1px solid var(--line)}
+.log .bad{color:var(--red)}.log .sum{color:var(--grn);font-weight:600}
+footer{color:var(--faint);font-size:12px;margin-top:10px}
+</style></head><body><div class="wrap">
+<h1>PLUTON DESQUEEZE LITE</h1><div class="sub">ANAMORPHIC PHOTOS · A WHOLE FOLDER AT A TIME</div>
+<div class="two"><div>
+<div class="card"><div class="label">Photos</div>
+<div class="row"><button class="btn" id="pick">Choose a folder</button><span class="small" id="folder">No folder picked yet</span></div>
+<div class="small faint" id="mode" style="margin-top:8px"></div>
+<div class="grid">
+<label class="f">Lens squeeze<select id="squeeze"></select></label>
+<label class="f">Size after desqueeze<select id="scale"></select></label>
+<label class="f">Output<select id="out"></select></label></div>
+<div class="grid g2" id="fmtrow">
+<label class="f">Border format<select id="format"></select></label>
+<label class="f">Border color<span class="row"><input type="color" id="color"><span class="row" id="swatches"></span><label class="row small"><input type="checkbox" id="auto">Match each photo</label></span></label></div>
+<div class="grid">
+<label class="f">Save into folder<input type="text" id="outdir"></label>
+<label class="f">JPEG quality (100 = Photoshop 12)<input type="number" id="quality" min="50" max="100"></label></div></div>
+<div class="card"><div class="row"><div class="label grow" style="margin:0">Run</div><button class="btn" id="run" disabled>Desqueeze all</button></div>
+<div class="bar"><i id="bar"></i></div><div class="log" id="log"></div></div>
+<footer>Runs entirely on your computer in Chrome or Edge; nothing is uploaded. JPG, PNG and WebP. Camera info (EXIF) is kept. Made with Pluton by KromaKore.</footer>
+</div>
+<div class="card"><div class="label">Preview</div><div id="prev"><div class="small faint">Pick a folder to see the first photo here.</div></div><div class="small" id="previnfo" style="margin-top:8px"></div></div>
+</div></div>
+<script>
+const FORMATS = [
+  { id: 'ig191', label: 'Instagram landscape 1.91:1, full resolution', tag: 'ig-1.91', aw: 1.91, ah: 1, fit: 'grow' },
+  { id: 'ig191s', label: 'Instagram landscape 1080 × 566', tag: 'ig-1080x566', w: 1080, h: 566, fit: 'fixed' },
+  { id: 'ig45', label: 'Instagram portrait 4:5, 1080 × 1350', tag: 'ig-4x5', w: 1080, h: 1350, fit: 'fixed' },
+  { id: 'ig45f', label: 'Instagram portrait 4:5, full resolution', tag: 'ig-4x5-full', aw: 4, ah: 5, fit: 'grow' },
+  { id: 'ig11', label: 'Instagram square 1080 × 1080', tag: 'ig-1x1', w: 1080, h: 1080, fit: 'fixed' },
+  { id: 'ig916', label: 'Stories / Reels 9:16, 1080 × 1920', tag: '9x16-1080x1920', w: 1080, h: 1920, fit: 'fixed' },
+  { id: 'hd', label: '1920 × 1080 (16:9)', tag: '1920x1080', w: 1920, h: 1080, fit: 'fixed' },
+  { id: 'uhd', label: '3840 × 2160 4K (16:9)', tag: '3840x2160', w: 3840, h: 2160, fit: 'fixed' },
+  { id: '169f', label: '16:9, full resolution', tag: '16x9-full', aw: 16, ah: 9, fit: 'grow' },
+];
+const SQUEEZE=[['1.33','1.33x'],['1.5','1.5x'],['1.6','1.6x'],['1.8','1.8x'],['2','2x']];
+const SCALE=[['1','Full size'],['0.75','75% each side'],['0.5','Half each side'],['0.33333','A third each side'],['0.25','A quarter each side']];
+const MODES=[['both','Both (with and without border)'],['border','With border only'],['plain','No border only']];
+const KEY='pluton.desqueeze.lite',OK=/\.(jpe?g|png|webp)$/i;
+let st={squeeze:'1.6',scale:'0.5',mode:'both',format:'ig191',color:'#12171a',auto:false,quality:100,out:'Desqueezed'};
+try{st={...st,...JSON.parse(localStorage.getItem(KEY)||'{}')}}catch(e){}
+const keep=()=>{try{localStorage.setItem(KEY,JSON.stringify(st))}catch(e){}};
+const $=(id)=>document.getElementById(id);
+const fill=(id,opts,k)=>{const s=$(id);s.innerHTML='';for(const[v,l]of opts){const o=document.createElement('option');o.value=v;o.textContent=l;s.append(o)}s.value=st[k];s.onchange=()=>{st[k]=s.value;keep();sync();preview()}};
+fill('squeeze',SQUEEZE,'squeeze');fill('scale',SCALE,'scale');fill('out',MODES,'mode');fill('format',FORMATS.map(f=>[f.id,f.label]),'format');
+$('color').value=st.color;$('color').oninput=()=>{st.color=$('color').value;keep();preview()};
+$('auto').checked=st.auto;$('auto').onchange=()=>{st.auto=$('auto').checked;keep();sync();preview()};
+$('quality').value=st.quality;$('quality').onchange=()=>{st.quality=Math.max(50,Math.min(100,+$('quality').value||100));$('quality').value=st.quality;keep()};
+$('outdir').value=st.out;$('outdir').onchange=()=>{st.out=$('outdir').value.trim().replace(/[\\/:*?"<>|]/g,'')||'Desqueezed';$('outdir').value=st.out;keep()};
+for(const[c,t]of[['#12171a','Navy'],['#000000','Black'],['#ffffff','White'],['#1b1b1b','Charcoal']]){const b=document.createElement('button');b.className='sw';b.title=t;b.style.background=c;b.onclick=()=>{st.color=c;$('color').value=c;st.auto=false;$('auto').checked=false;keep();sync();preview()};$('swatches').append(b)}
+function sync(){$('fmtrow').style.display=st.mode==='plain'?'none':'';$('color').disabled=st.auto}
+sync();
+const canFolders='showDirectoryPicker' in window;
+$('mode').textContent=canFolders?'Saves into a new folder inside the one you pick.':'This browser can\'t write into folders, so the finished photos download one by one. Chrome or Edge saves them into a folder for you.';
+let dir=null,files=[];
+const picker=document.createElement('input');picker.type='file';picker.multiple=true;picker.webkitdirectory=true;
+picker.onchange=()=>{files=[...picker.files].filter(f=>OK.test(f.name)).map(f=>({name:f.name,getFile:async()=>f}));dir=null;loaded(picker.files[0]?(picker.files[0].webkitRelativePath||'').split('/')[0]:'folder')};
+$('pick').onclick=async()=>{
+ if(!canFolders){picker.click();return}
+ try{dir=await window.showDirectoryPicker({id:'desqueeze',mode:'readwrite'})}catch(e){if(e.name!=='AbortError')alert(e.message);return}
+ files=[];for await(const[n,hd]of dir.entries())if(hd.kind==='file'&&OK.test(n))files.push(hd);loaded(dir.name)};
+function loaded(name){files.sort((a,b)=>a.name.localeCompare(b.name,undefined,{numeric:true}));$('folder').textContent=files.length?`${name} · ${files.length} photo${files.length===1?'':'s'}`:`${name} has no JPG, PNG or WebP photos`;$('run').disabled=!files.length;preview()}
+const outSize=(w0,h0)=>({w:Math.max(1,Math.round(w0*+st.squeeze*+st.scale)),h:Math.max(1,Math.round(h0*+st.scale))});
+const fig=(c,t)=>{const f=document.createElement('figure'),cap=document.createElement('figcaption');cap.textContent=t;f.append(c,cap);return f};
+let tok=0;
+async function preview(){const my=++tok;const box=$('prev');if(!files.length)return;$('previnfo').textContent='';
+ try{const file=await files[0].getFile();const src=await createImageBitmap(file,{imageOrientation:'from-image'});const{w,h}=outSize(src.width,src.height);const k=640/Math.max(w,h);
+ const small=await createImageBitmap(src,{resizeWidth:Math.max(1,Math.round(w*k)),resizeHeight:Math.max(1,Math.round(h*k)),resizeQuality:'high'});if(my!==tok)return;
+ box.innerHTML='';const base=files[0].name.replace(/\.[^.]+$/,'');
+ if(st.mode!=='border')box.append(fig(toCanvas(small),`${base}_desqueezed.jpg · ${w} × ${h}`));
+ if(st.mode!=='plain'){const fmt=FORMATS.find(f=>f.id===st.format)||FORMATS[0];const fr=framed(small,fmt,st.auto?autoColor(small):st.color,w,h,640);box.append(fig(fr.canvas,`${base}_${fmt.tag}.jpg · ${fr.fullW} × ${fr.fullH}`))}
+ $('previnfo').textContent=`Original ${src.width} × ${src.height} → desqueezed ${Math.round(src.width*+st.squeeze)} × ${src.height} → saved at ${w} × ${h}.`;src.close();small.close()}
+ catch(e){box.innerHTML='';const d=document.createElement('div');d.className='err small';d.textContent=`Couldn't read ${files[0].name}: ${e.message}`;box.append(d)}}
+function line(name){const d=document.createElement('div'),a=document.createElement('span'),b=document.createElement('span');a.className='grow';a.textContent=name;b.className='faint';b.textContent='working…';d.append(a,b);$('log').prepend(d);return d}
+$('run').onclick=async()=>{
+ if(!files.length)return;$('run').disabled=true;$('pick').disabled=true;$('log').innerHTML='';
+ let out=null;
+ if(dir){try{if((await dir.queryPermission({mode:'readwrite'}))!=='granted')await dir.requestPermission({mode:'readwrite'})}catch(e){}out=await dir.getDirectoryHandle(st.out,{create:true})}
+ const fmt=FORMATS.find(f=>f.id===st.format)||FORMATS[0];let done=0,saved=0,failed=0;const t0=performance.now();
+ for(const fh of files){const ln=line(fh.name);
+  try{const file=await fh.getFile();const raw=new Uint8Array(await file.arrayBuffer());const exif=/\.jpe?g$/i.test(fh.name)?exifSegment(raw):null;
+   const head=await createImageBitmap(file,{imageOrientation:'from-image'});const{w,h}=outSize(head.width,head.height);
+   const img=await createImageBitmap(head,{resizeWidth:w,resizeHeight:h,resizeQuality:'high'});head.close();
+   const base=fh.name.replace(/\.[^.]+$/,''),made=[];
+   if(st.mode!=='border'){await save(out,`${base}_desqueezed.jpg`,toCanvas(img),exif);made.push('desqueezed');saved++}
+   if(st.mode!=='plain'){const fr=framed(img,fmt,st.auto?autoColor(img):st.color,w,h);await save(out,`${base}_${fmt.tag}.jpg`,fr.canvas,exif);made.push(fmt.tag);saved++}
+   img.close();ln.lastChild.textContent='✓ '+made.join(' + ')}
+  catch(e){failed++;ln.lastChild.textContent='✗ '+(e.message||'failed');ln.classList.add('bad')}
+  done++;$('bar').style.width=`${done/files.length*100}%`}
+ const s=document.createElement('div');s.className='sum';s.textContent=`${saved} files saved${dir?` in ${dir.name} › ${st.out}`:' to Downloads'}${failed?` · ${failed} failed`:''} · ${Math.round((performance.now()-t0)/1000)}s`;$('log').prepend(s);
+ $('run').disabled=false;$('pick').disabled=false};
+async function save(out,name,canvas,exif){
+ let blob=await new Promise(r=>canvas.toBlob(r,'image/jpeg',st.quality/100));if(!blob)throw new Error('the image was too big to encode');
+ if(exif)blob=new Blob([new Uint8Array(await blob.slice(0,2).arrayBuffer()),exif,blob.slice(2)],{type:'image/jpeg'});
+ if(out){const fh=await out.getFileHandle(name,{create:true});const w=await fh.createWritable();await w.write(blob);await w.close()}
+ else{const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),4000);await new Promise(r=>setTimeout(r,350))}
+ canvas.width=canvas.height=0}
+function framed(img, fmt, color, w, hh, limit) {
+  let fw, fh, iw, ih;
+  if (fmt.fit === 'grow') {
+    const a = fmt.aw / fmt.ah;
+    // round the border up (like Photoshop): never wider than 1.91:1, which Instagram would crop
+    if (w / hh > a) { fw = w; fh = Math.ceil(w / a - 1e-9); } else { fh = hh; fw = Math.ceil(hh * a - 1e-9); }
+    iw = w; ih = hh;
+  } else {
+    fw = fmt.w; fh = fmt.h;
+    const s = Math.min(fw / w, fh / hh);
+    iw = Math.round(w * s); ih = Math.round(hh * s);
+  }
+  const k = limit ? Math.min(1, limit / Math.max(fw, fh)) : 1;
+  const c = document.createElement('canvas');
+  c.width = Math.round(fw * k); c.height = Math.round(fh * k);
+  const g = c.getContext('2d');
+  g.fillStyle = color; g.fillRect(0, 0, c.width, c.height);
+  g.imageSmoothingEnabled = true; g.imageSmoothingQuality = 'high';
+  const dw = Math.round(iw * k), dh = Math.round(ih * k);
+  g.drawImage(img, Math.round((c.width - dw) / 2), Math.round((c.height - dh) / 2), dw, dh);
+  return { canvas: c, fullW: fw, fullH: fh };
+}
+
+function toCanvas(img) {
+  const c = document.createElement('canvas');
+  c.width = img.width; c.height = img.height;
+  c.getContext('2d').drawImage(img, 0, 0);
+  return c;
+}
+
+// A border color from the photo: its average hue, kept dark like the navy in the Photoshop action.
+function autoColor(img) {
+  const c = document.createElement('canvas'); c.width = 24; c.height = 24;
+  const g = c.getContext('2d'); g.drawImage(img, 0, 0, 24, 24);
+  const d = g.getImageData(0, 0, 24, 24).data;
+  let r = 0, gg = 0, b = 0;
+  for (let i = 0; i < d.length; i += 4) { r += d[i]; gg += d[i + 1]; b += d[i + 2]; }
+  const n = d.length / 4; r /= n * 255; gg /= n * 255; b /= n * 255;
+  const mx = Math.max(r, gg, b), mn = Math.min(r, gg, b);
+  let hue = 0;
+  if (mx !== mn) hue = mx === r ? ((gg - b) / (mx - mn)) % 6 : mx === gg ? (b - r) / (mx - mn) + 2 : (r - gg) / (mx - mn) + 4;
+  hue = (hue * 60 + 360) % 360;
+  const sat = Math.min(0.45, mx ? (mx - mn) / mx : 0), val = 0.1;
+  const f = (k) => { const kk = (k + hue / 60) % 6; return val - val * sat * Math.max(0, Math.min(kk, 4 - kk, 1)); };
+  const hex = (x) => Math.round(x * 255).toString(16).padStart(2, '0');
+  return `#${hex(f(5))}${hex(f(3))}${hex(f(1))}`;
+}
+
+// The original JPEG's EXIF block (camera, lens, date), with Orientation reset to 1 because the pixels are already
+// turned upright. Returned as a ready APP1 segment, or null.
+function exifSegment(b) {
+  if (b[0] !== 0xff || b[1] !== 0xd8) return null;
+  let i = 2;
+  while (i + 4 < b.length && b[i] === 0xff) {
+    const marker = b[i + 1], len = (b[i + 2] << 8) | b[i + 3];
+    if (marker === 0xda) break;
+    if (marker === 0xe1 && b[i + 4] === 0x45 && b[i + 5] === 0x78 && b[i + 6] === 0x69 && b[i + 7] === 0x66) {
+      const seg = b.slice(i, i + 2 + len);
+      try {
+        const t = 10, le = seg[t] === 0x49;
+        const u16 = (o) => le ? seg[o] | (seg[o + 1] << 8) : (seg[o] << 8) | seg[o + 1];
+        const u32 = (o) => le ? (seg[o] | (seg[o + 1] << 8) | (seg[o + 2] << 16) | (seg[o + 3] << 24)) >>> 0 : ((seg[o] << 24) | (seg[o + 1] << 16) | (seg[o + 2] << 8) | seg[o + 3]) >>> 0;
+        const ifd = t + u32(t + 4), count = u16(ifd);
+        for (let e = 0; e < count; e++) {
+          const at = ifd + 2 + e * 12;
+          if (u16(at) === 0x0112) { if (le) { seg[at + 8] = 1; seg[at + 9] = 0; } else { seg[at + 8] = 0; seg[at + 9] = 1; } }
+        }
+      } catch (e) { /* leave it as is */ }
+      return seg;
+    }
+    i += 2 + len;
+  }
+  return null;
+}
+
+</script></body></html>
